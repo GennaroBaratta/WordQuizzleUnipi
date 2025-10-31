@@ -16,16 +16,53 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 /**
- * server.Database
+ * Singleton database class managing all user data, active connections, and game state.
+ *
+ * <p>This class serves as the central data repository for the WordQuizzle server,
+ * providing thread-safe access to user information, friend relationships, online users,
+ * and active challenges. It uses Jackson for JSON serialization and persistence.
+ *
+ * <h2>Key Responsibilities:</h2>
+ * <ul>
+ *   <li>User registration and authentication</li>
+ *   <li>User login/logout management</li>
+ *   <li>Friend list operations (add, list)</li>
+ *   <li>Challenge coordination between users</li>
+ *   <li>Score tracking and ranking calculation</li>
+ *   <li>Data persistence to JSON files</li>
+ * </ul>
+ *
+ * <h2>Thread Safety:</h2>
+ * <p>Uses {@link ConcurrentHashMap} for thread-safe access to user data and online users.
+ * All public methods are designed to be safely called from multiple threads.
+ *
+ * <h2>Persistence:</h2>
+ * <p>User data is persisted to individual JSON files in the {@code ./users/} directory
+ * and merged into a single {@code users.json} file for efficient loading.
+ *
+ * @see User
+ * @see Challenge
+ * @see Connection
+ * @author Gennaro Baratta
+ * @version 1.0
  */
 final public class Database {
-    //numero parole per sfida
-    final int K=4;
-    //porta per UDP 49152–65535
+    /** Number of words per challenge */
+    final int K = 4;
+
+    /** Starting UDP port for challenge notifications (ephemeral port range: 49152-65535) */
     private final AtomicInteger UDPport = new AtomicInteger(49152);
+
+    /** Thread-safe map of all registered users (username → User) */
     private ConcurrentHashMap<String, User> users = null;
+
+    /** Thread-safe map of currently online users (username → Connection) */
     private final ConcurrentHashMap<String, Connection> onlineUsers = new ConcurrentHashMap<>();
+
+    /** Jackson ObjectMapper for JSON serialization/deserialization */
     private ObjectMapper objectMapper = null;
+
+    /** Dictionary containing Italian words for challenges */
     private final Dictionary dictionary = new Dictionary();
 
     private void merge() throws IOException {
@@ -92,11 +129,23 @@ final public class Database {
         }
     }
 
-    // Bill Pugh singleton solution
+    /**
+     * Singleton holder using the Bill Pugh initialization-on-demand pattern.
+     *
+     * <p>This approach provides lazy initialization with thread safety and no synchronization overhead.
+     * The singleton instance is created only when {@link #getInstance()} is first called.
+     */
     private static class SingletonHelper {
         private static final Database database = new Database();
     }
 
+    /**
+     * Returns the singleton instance of the Database.
+     *
+     * <p>Thread-safe lazy initialization using the Bill Pugh singleton pattern.
+     *
+     * @return the single Database instance
+     */
     public static Database getInstance() {
         return SingletonHelper.database;
     }
@@ -112,6 +161,23 @@ final public class Database {
         return alreadyExisting == null;
     }
 
+    /**
+     * Authenticates a user and registers their connection if login is successful.
+     *
+     * <p>This method performs the following checks:
+     * <ol>
+     *   <li>Verifies the user is registered</li>
+     *   <li>Validates the password using PBKDF2-SHA512</li>
+     *   <li>Ensures the user is not already logged in</li>
+     *   <li>Registers the user's TCP connection and UDP port</li>
+     * </ol>
+     *
+     * @param username the username attempting to login
+     * @param password the plaintext password to verify
+     * @param key the SelectionKey associated with this client's TCP connection
+     * @param port the UDP port on which the client is listening for challenge notifications
+     * @return "OK" on successful login, or an error message describing the failure
+     */
     public String login(String username, String password, SelectionKey key, Integer port) {
         if (port == null)
             return "Porta mancante";
@@ -251,6 +317,30 @@ final public class Database {
         return "Utente non registrato";
     }
 
+    /**
+     * Initiates a challenge between two users if they are friends and both online.
+     *
+     * <p>This method coordinates the challenge flow:
+     * <ol>
+     *   <li>Validates both users are online and authorized</li>
+     *   <li>Sends UDP challenge request to the opponent</li>
+     *   <li>Waits for UDP response (accept/decline) with 15-second timeout</li>
+     *   <li>If accepted, sends "STARTED" signal to both users</li>
+     *   <li>Initializes Challenge objects for both users with 4 random words</li>
+     * </ol>
+     *
+     * <p>The challenge uses UDP for real-time notifications:
+     * <ul>
+     *   <li>Server → Opponent: "CHALLENGE [username]"</li>
+     *   <li>Opponent → Server: "OK" (accept) or "KO" (decline)</li>
+     *   <li>Server → Both: "STARTED"</li>
+     * </ul>
+     *
+     * @param username the user initiating the challenge
+     * @param friendname the friend being challenged
+     * @param key2 the SelectionKey to verify authorization
+     * @return "OK" if challenge accepted, "KO" if declined, or error message
+     */
     public String challenge(String username, String friendname, SelectionKey key2) {
         SelectionKey key = onlineUsers.get(username).getKey();
         Connection friendConnection = onlineUsers.get(friendname);

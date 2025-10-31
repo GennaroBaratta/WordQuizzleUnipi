@@ -1,0 +1,111 @@
+# Compiled class files
+*.class
+
+# Log files
+*.log
+
+# BlueJ files
+*.ctxt
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package Files
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Virtual machine crash logs
+hs_err_pid*
+replay_pid*
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# NetBeans
+nbproject/private/
+build/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Mac OS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+
+# JavaFX
+*.fxbuild
+
+# Application-specific
+# Uncomment if you don't want to track users data
+# Server/users.json
+# Server/users/
+
+# Logs and temporary files
+*.tmp
+*.swp
+*.swo
+*~.nib
+local.properties
+
+# Database files (if using embedded databases)
+*.db
+*.sqlite
+
+# Generated documentation
+docs/javadoc/
+docs/api/
+
+# Coverage reports
+*.exec
+*.coverage
+
+# Test reports
+TEST-*.xml
+
+# Screenshots directory (until screenshots are added)
+docs/screenshots/
