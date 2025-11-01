@@ -21,12 +21,63 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * server.WordQuizzleServer
+ * Main server class for the WordQuizzle multiplayer word translation game.
+ *
+ * <p>This server uses Java NIO (Non-blocking I/O) with a Selector-based architecture
+ * to handle multiple concurrent client connections efficiently. It provides:
+ * <ul>
+ *   <li>TCP server on port 2919 for game commands (login, logout, friend operations, challenges)</li>
+ *   <li>RMI registry on port 9999 for user registration service</li>
+ *   <li>ThreadPoolExecutor for concurrent request processing</li>
+ *   <li>Non-blocking I/O using ServerSocketChannel and Selector</li>
+ * </ul>
+ *
+ * <h2>Architecture:</h2>
+ * <pre>
+ * Main Thread (Selector Loop)
+ *   ├─→ Accepts new connections
+ *   ├─→ Reads client requests
+ *   └─→ Submits requests to ThreadPoolExecutor
+ *       └─→ CommandHandler processes each request
+ * </pre>
+ *
+ * <h2>Message Protocol:</h2>
+ * <p>All TCP messages follow the format: [4-byte length prefix][message string]
+ *
+ * @see CommandHandler
+ * @see Database
+ * @author Gennaro Baratta
+ * @version 1.0
  */
 public class WordQuizzleServer {
+    /**
+     * The TCP port on which the server listens for client connections.
+     */
     public static final int TCP_PORT = 2919;
 
+    /**
+     * Main entry point for the WordQuizzle server application.
+     *
+     * <p>This method initializes and starts:
+     * <ol>
+     *   <li>RMI registry for user registration (port 9999)</li>
+     *   <li>ThreadPoolExecutor for concurrent request handling (1-4 threads, queue capacity 20)</li>
+     *   <li>NIO-based TCP server on port 2919</li>
+     *   <li>Selector-based event loop for non-blocking I/O</li>
+     * </ol>
+     *
+     * <p>The server runs indefinitely in a select loop, handling three types of events:
+     * <ul>
+     *   <li><b>ACCEPT</b>: New client connections</li>
+     *   <li><b>READ</b>: Incoming client requests (submitted to thread pool)</li>
+     *   <li><b>WRITE</b>: Outgoing server responses</li>
+     * </ul>
+     *
+     * @param args Command-line arguments (currently unused)
+     * @throws RemoteException if RMI registry creation fails
+     */
     public static void main(String[] args) throws RemoteException {
+        // ThreadPoolExecutor configuration: 1 core thread, max 4 threads, 5s keep-alive, queue capacity 20
         int corePoolSize = 1;
         int maximumPoolSize = 4;
         long keepAliveTime = 5;
